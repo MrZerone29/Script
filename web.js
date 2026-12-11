@@ -115,13 +115,13 @@ button{position:absolute;top:6px;right:6px;border:0;background:transparent;color
         (document.body || document.documentElement).appendChild(frame);
     }
 
-    // 🔹 Lấy CSRF token (ưu tiên input vì meta trên trang chủ có thể rỗng)
+    // 🔹 Lấy CSRF token
     function getToken() {
-        const input = document.querySelector('input[name="_token"]');
-        if (input && input.value) return input.value;
-
         const meta = document.querySelector('meta[name="csrf-token"]');
+        const input = document.querySelector('input[name="_token"]');
+
         if (meta && meta.content) return meta.content;
+        if (input && input.value) return input.value;
 
         return null;
     }
@@ -167,23 +167,7 @@ button{position:absolute;top:6px;right:6px;border:0;background:transparent;color
 
         if (!token) {
             if (retries >= 5) {
-                log("⛔ Không tìm thấy token → dừng");
-
-                // Không có token nghĩa là không ở trang login → chuyển sang đó
-                if (location.pathname !== "/login") {
-                    let went = false;
-                    try {
-                        went = sessionStorage.getItem("auto_login_went") === "1";
-                    } catch (e) {}
-
-                    if (!went) {
-                        try {
-                            sessionStorage.setItem("auto_login_went", "1");
-                        } catch (e) {}
-                        log("➡️ Chuyển sang /login");
-                        location.href = "/login";
-                    }
-                }
+                log("⛔ Không tìm thấy token sau nhiều lần thử → dừng");
                 return;
             }
 
@@ -216,22 +200,7 @@ button{position:absolute;top:6px;right:6px;border:0;background:transparent;color
 
             log("📡 Login status:", res.status);
 
-            const text = await res.text();
-
-            // Server có thể trả 200 kèm meta refresh về /login = bị từ chối
-            let finalPath = "";
-            try {
-                finalPath = new URL(res.url || location.href).pathname;
-            } catch (e) {}
-
-            const backToLogin =
-                (res.redirected && /\/login\/?$/.test(finalPath)) ||
-                /url=['"]?[^'"]*\/login/.test(text);
-
-            // Xác nhận thật bằng API thay vì tin vào status
-            const ok = !backToLogin && (res.ok || res.redirected) && (await isLoggedIn());
-
-            if (ok) {
+            if (res.ok || res.redirected) {
                 log("✅ Login thành công");
 
                 try {
@@ -244,8 +213,8 @@ button{position:absolute;top:6px;right:6px;border:0;background:transparent;color
                     location.reload();
                 }, 2000);
             } else {
-                log("❌ Login fail (bị đưa về /login):", res.status);
-                log(text.slice(0, 200));
+                const text = await res.text();
+                log("❌ Login fail:", text);
             }
         } catch (err) {
             log("❌ Lỗi:", err);
