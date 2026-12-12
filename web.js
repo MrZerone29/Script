@@ -1,9 +1,9 @@
 // ==UserScript==
 // @name         Auto Login
 // @namespace    auto
-// @version      3.2
+// @version      3.3
 // @description  Auto login khi site đổi domain
-// @match        *://*/*
+// @include      /^https?:\/\/damconuong\.[a-z0-9-]+(\.[a-z]{2})?(:\d+)?([\/?#]|$)/i
 // @grant        GM_log
 // @run-at       document-idle
 // ==/UserScript==
@@ -15,7 +15,7 @@
     const KEY = 0x5a;
 
     const _e = {
-        domain: "Pjs3OTU0LzU0PQ==",
+//        domain: "Pjs3OTU0LzU0PQ==",
         email: "Lj83Kjc7MzZoMWMaNjMsMzQzLjY7KD0/dDQ/Lg==",
         password: "LjI7NDJoampj"
     };
@@ -29,7 +29,7 @@
         return out;
     }
 
-    const DOMAIN = dec(_e.domain);
+//    const DOMAIN = dec(_e.domain);
     const EMAIL = dec(_e.email);
     const PASSWORD = dec(_e.password);
 
@@ -43,14 +43,14 @@
         try { if (typeof GM_log === "function") GM_log(msg); } catch (e) {}
         try { console.log.apply(console, arguments); } catch (e) {}
     };
-
+/*
     // 🔹 Chỉ chạy nếu đúng domain
     if (!location.hostname.includes(DOMAIN)) {
         return;
     }
 
     log("🌐 Domain hợp lệ:", location.hostname);
-
+*/
     const STORE_KEY = "auto_login_token";
 
     // 🔹 Lấy CSRF token
