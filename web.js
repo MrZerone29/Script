@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Auto Login
 // @namespace    auto
-// @version      3.1
+// @version      3.2
 // @description  Auto login khi site đổi domain
 // @match        *://*/*
 // @grant        GM_log
@@ -33,35 +33,7 @@
     const EMAIL = dec(_e.email);
     const PASSWORD = dec(_e.password);
 
-    // 🔹 Thông báo nhỏ trên trang: luôn hiện dù GM_log có hay không
-    const NOTIFY_ID = "auto-login-notify";
-
-    function notify(msg, life) {
-        const host = document.body || document.documentElement;
-        if (!host || !msg) return;
-
-        let box = document.getElementById(NOTIFY_ID);
-        if (!box) {
-            box = document.createElement("div");
-            box.id = NOTIFY_ID;
-            box.style.cssText = "position:fixed;top:0;left:0;right:0;z-index:2147483647;display:flex;flex-direction:column;align-items:center;gap:4px;padding:6px;pointer-events:none;";
-            host.appendChild(box);
-        }
-
-        const line = document.createElement("div");
-        line.textContent = String(msg);
-        line.style.cssText = "max-width:90vw;font:12px/1.4 system-ui,Segoe UI,Arial,sans-serif;color:#e2e8f0;background:rgba(15,23,42,.92);border:1px solid #334155;border-radius:6px;padding:4px 10px;box-shadow:0 2px 8px rgba(0,0,0,.25);word-break:break-word;transition:opacity .4s;";
-        box.appendChild(line);
-
-        while (box.children.length > 5) box.removeChild(box.firstChild);
-
-        setTimeout(() => {
-            line.style.opacity = "0";
-            setTimeout(() => line.remove(), 400);
-        }, life || 6000);
-    }
-
-    // 🔹 log: ghi GM_log/console nếu được, và luôn báo lên trang
+    // 🔹 log: chỉ ghi GM_log/console, không hiện gì trên trang
     const log = function () {
         const msg = Array.prototype.map.call(arguments, (a) => {
             if (typeof a === "string") return a;
@@ -70,8 +42,6 @@
 
         try { if (typeof GM_log === "function") GM_log(msg); } catch (e) {}
         try { console.log.apply(console, arguments); } catch (e) {}
-
-        notify(msg);
     };
 
     // 🔹 Chỉ chạy nếu đúng domain
@@ -81,39 +51,7 @@
 
     log("🌐 Domain hợp lệ:", location.hostname);
 
-    const FRAME_ID = "auto-login-token-frame";
     const STORE_KEY = "auto_login_token";
-
-    function esc(s) {
-        return String(s).replace(/[&<>"']/g, (c) => ({
-            "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
-        }[c]));
-    }
-
-    // 🔹 Hiện iframe chứa token + thông báo
-    function showTokenFrame(token, message) {
-        const old = document.getElementById(FRAME_ID);
-        if (old) old.remove();
-
-        const frame = document.createElement("iframe");
-        frame.id = FRAME_ID;
-        frame.style.cssText = "position:fixed;top:12px;right:12px;width:360px;height:140px;border:0;border-radius:10px;z-index:2147483647;box-shadow:0 6px 20px rgba(0,0,0,.3);";
-
-        frame.srcdoc = `<!doctype html>
-<html><head><meta charset="utf-8"><style>
-body{margin:0;font:13px/1.5 system-ui,Segoe UI,Arial,sans-serif;background:#0f172a;color:#e2e8f0;padding:10px 12px}
-.msg{color:#4ade80;font-weight:700;margin-bottom:6px;padding-right:18px}
-.token{font-family:ui-monospace,Consolas,monospace;font-size:11px;word-break:break-all;background:#1e293b;border:1px solid #334155;border-radius:6px;padding:6px 8px;max-height:56px;overflow:auto}
-button{position:absolute;top:6px;right:6px;border:0;background:transparent;color:#94a3b8;font-size:16px;cursor:pointer}
-</style></head>
-<body>
-<button title="Đóng" onclick="parent.document.getElementById('${FRAME_ID}').remove();parent.sessionStorage.removeItem('${STORE_KEY}')">✕</button>
-<div class="msg">${esc(message)}</div>
-<div class="token">${esc(token)}</div>
-</body></html>`;
-
-        (document.body || document.documentElement).appendChild(frame);
-    }
 
     // 🔹 Lấy CSRF token
     function getToken() {
@@ -202,12 +140,11 @@ button{position:absolute;top:6px;right:6px;border:0;background:transparent;color
 
             if (res.ok || res.redirected) {
                 log("✅ Login thành công");
+                log("🔑 Token:", token);
 
                 try {
                     sessionStorage.setItem(STORE_KEY, token);
                 } catch (e) {}
-
-                showTokenFrame(token, "✅ Login thành công");
 
                 setTimeout(() => {
                     location.reload();
@@ -230,7 +167,7 @@ button{position:absolute;top:6px;right:6px;border:0;background:transparent;color
         } catch (e) {}
 
         if (saved) {
-            showTokenFrame(saved, "✅ Login thành công (giữ token sau reload)");
+            log("✅ Token đã lưu sau reload:", saved);
         }
 
         setTimeout(() => autoLogin(0), 2000);
